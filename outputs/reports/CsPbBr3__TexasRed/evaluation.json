@@ -1,0 +1,63 @@
+{
+  "pair_id": "CsPbBr3__TexasRed",
+  "best_model": "LogisticRegression",
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.7566666666666667,
+      "precision": 0.8639455782312925,
+      "recall": 0.7055555555555556,
+      "f1_score": 0.7767584097859327,
+      "roc_auc": 0.8157407407407407,
+      "confusion_matrix": [
+        [
+          100,
+          20
+        ],
+        [
+          53,
+          127
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.65      0.83      0.73       120\n    Positive       0.86      0.71      0.78       180\n\n    accuracy                           0.76       300\n   macro avg       0.76      0.77      0.75       300\nweighted avg       0.78      0.76      0.76       300\n"
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.7566666666666667,
+      "precision": 0.8590604026845637,
+      "recall": 0.7111111111111111,
+      "f1_score": 0.7781155015197568,
+      "roc_auc": 0.7973611111111111,
+      "confusion_matrix": [
+        [
+          99,
+          21
+        ],
+        [
+          52,
+          128
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.66      0.82      0.73       120\n    Positive       0.86      0.71      0.78       180\n\n    accuracy                           0.76       300\n   macro avg       0.76      0.77      0.75       300\nweighted avg       0.78      0.76      0.76       300\n"
+    },
+    {
+      "model": "GradientBoosting",
+      "accuracy": 0.73,
+      "precision": 0.8074534161490683,
+      "recall": 0.7222222222222222,
+      "f1_score": 0.7624633431085044,
+      "roc_auc": 0.789074074074074,
+      "confusion_matrix": [
+        [
+          89,
+          31
+        ],
+        [
+          50,
+          130
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.64      0.74      0.69       120\n    Positive       0.81      0.72      0.76       180\n\n    accuracy                           0.73       300\n   macro avg       0.72      0.73      0.72       300\nweighted avg       0.74      0.73      0.73       300\n"
+    }
+  ]
+}

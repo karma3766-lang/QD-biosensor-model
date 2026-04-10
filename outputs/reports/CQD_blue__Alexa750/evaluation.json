@@ -1,0 +1,63 @@
+{
+  "pair_id": "CQD_blue__Alexa750",
+  "best_model": "GradientBoosting",
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.48,
+      "precision": 0.5789473684210527,
+      "recall": 0.4888888888888889,
+      "f1_score": 0.5301204819277109,
+      "roc_auc": 0.46375,
+      "confusion_matrix": [
+        [
+          56,
+          64
+        ],
+        [
+          92,
+          88
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.38      0.47      0.42       120\n    Positive       0.58      0.49      0.53       180\n\n    accuracy                           0.48       300\n   macro avg       0.48      0.48      0.47       300\nweighted avg       0.50      0.48      0.49       300\n"
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.55,
+      "precision": 0.6056338028169014,
+      "recall": 0.7166666666666667,
+      "f1_score": 0.6564885496183206,
+      "roc_auc": 0.49231481481481476,
+      "confusion_matrix": [
+        [
+          36,
+          84
+        ],
+        [
+          51,
+          129
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.41      0.30      0.35       120\n    Positive       0.61      0.72      0.66       180\n\n    accuracy                           0.55       300\n   macro avg       0.51      0.51      0.50       300\nweighted avg       0.53      0.55      0.53       300\n"
+    },
+    {
+      "model": "GradientBoosting",
+      "accuracy": 0.5666666666666667,
+      "precision": 0.6059322033898306,
+      "recall": 0.7944444444444444,
+      "f1_score": 0.6875,
+      "roc_auc": 0.5030555555555556,
+      "confusion_matrix": [
+        [
+          27,
+          93
+        ],
+        [
+          37,
+          143
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.42      0.23      0.29       120\n    Positive       0.61      0.79      0.69       180\n\n    accuracy                           0.57       300\n   macro avg       0.51      0.51      0.49       300\nweighted avg       0.53      0.57      0.53       300\n"
+    }
+  ]
+}

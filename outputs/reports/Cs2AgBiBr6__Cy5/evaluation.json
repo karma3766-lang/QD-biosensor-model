@@ -1,0 +1,63 @@
+{
+  "pair_id": "Cs2AgBiBr6__Cy5",
+  "best_model": "LogisticRegression",
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.8433333333333334,
+      "precision": 0.9235668789808917,
+      "recall": 0.8055555555555556,
+      "f1_score": 0.8605341246290801,
+      "roc_auc": 0.9177314814814814,
+      "confusion_matrix": [
+        [
+          108,
+          12
+        ],
+        [
+          35,
+          145
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.76      0.90      0.82       120\n    Positive       0.92      0.81      0.86       180\n\n    accuracy                           0.84       300\n   macro avg       0.84      0.85      0.84       300\nweighted avg       0.86      0.84      0.84       300\n"
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.8333333333333334,
+      "precision": 0.9012345679012346,
+      "recall": 0.8111111111111111,
+      "f1_score": 0.8538011695906432,
+      "roc_auc": 0.9058333333333334,
+      "confusion_matrix": [
+        [
+          104,
+          16
+        ],
+        [
+          34,
+          146
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.75      0.87      0.81       120\n    Positive       0.90      0.81      0.85       180\n\n    accuracy                           0.83       300\n   macro avg       0.83      0.84      0.83       300\nweighted avg       0.84      0.83      0.83       300\n"
+    },
+    {
+      "model": "GradientBoosting",
+      "accuracy": 0.82,
+      "precision": 0.875,
+      "recall": 0.8166666666666667,
+      "f1_score": 0.8448275862068966,
+      "roc_auc": 0.9110185185185184,
+      "confusion_matrix": [
+        [
+          99,
+          21
+        ],
+        [
+          33,
+          147
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.75      0.82      0.79       120\n    Positive       0.88      0.82      0.84       180\n\n    accuracy                           0.82       300\n   macro avg       0.81      0.82      0.82       300\nweighted avg       0.82      0.82      0.82       300\n"
+    }
+  ]
+}

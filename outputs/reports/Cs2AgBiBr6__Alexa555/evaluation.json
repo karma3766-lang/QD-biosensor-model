@@ -1,0 +1,63 @@
+{
+  "pair_id": "Cs2AgBiBr6__Alexa555",
+  "best_model": "RandomForest",
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.8433333333333334,
+      "precision": 0.9030303030303031,
+      "recall": 0.8277777777777777,
+      "f1_score": 0.863768115942029,
+      "roc_auc": 0.9186111111111112,
+      "confusion_matrix": [
+        [
+          104,
+          16
+        ],
+        [
+          31,
+          149
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.77      0.87      0.82       120\n    Positive       0.90      0.83      0.86       180\n\n    accuracy                           0.84       300\n   macro avg       0.84      0.85      0.84       300\nweighted avg       0.85      0.84      0.84       300\n"
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.8366666666666667,
+      "precision": 0.8875739644970414,
+      "recall": 0.8333333333333334,
+      "f1_score": 0.8595988538681948,
+      "roc_auc": 0.9241666666666667,
+      "confusion_matrix": [
+        [
+          101,
+          19
+        ],
+        [
+          30,
+          150
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.77      0.84      0.80       120\n    Positive       0.89      0.83      0.86       180\n\n    accuracy                           0.84       300\n   macro avg       0.83      0.84      0.83       300\nweighted avg       0.84      0.84      0.84       300\n"
+    },
+    {
+      "model": "GradientBoosting",
+      "accuracy": 0.8266666666666667,
+      "precision": 0.8516483516483516,
+      "recall": 0.8611111111111112,
+      "f1_score": 0.856353591160221,
+      "roc_auc": 0.9214351851851852,
+      "confusion_matrix": [
+        [
+          93,
+          27
+        ],
+        [
+          25,
+          155
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n    Negative       0.79      0.78      0.78       120\n    Positive       0.85      0.86      0.86       180\n\n    accuracy                           0.83       300\n   macro avg       0.82      0.82      0.82       300\nweighted avg       0.83      0.83      0.83       300\n"
+    }
+  ]
+}

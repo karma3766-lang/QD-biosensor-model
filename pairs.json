@@ -1,0 +1,167 @@
+[
+  {
+    "pair_id": "CdSe_ZnS_525__Cy3",
+    "donor_id": "CdSe_ZnS_525",
+    "acceptor_id": "Cy3",
+    "literature_R0_nm": 5.1,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Classic green QD donor with Cy3 acceptor. Good spectral overlap, moderate R0."
+  },
+  {
+    "pair_id": "CdSe_ZnS_525__Alexa555",
+    "donor_id": "CdSe_ZnS_525",
+    "acceptor_id": "Alexa555",
+    "literature_R0_nm": 5.3,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Green QD with Alexa555. Superior photostability over Cy3."
+  },
+  {
+    "pair_id": "CdSe_ZnS_565__TexasRed",
+    "donor_id": "CdSe_ZnS_565",
+    "acceptor_id": "TexasRed",
+    "literature_R0_nm": 5.7,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Yellow-green QD with Texas Red. Strong spectral separation and high acceptor QY."
+  },
+  {
+    "pair_id": "CdSe_ZnS_605__Cy5",
+    "donor_id": "CdSe_ZnS_605",
+    "acceptor_id": "Cy5",
+    "literature_R0_nm": 6.8,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Most widely studied QD-FRET pair. High R0 and excellent spectral overlap."
+  },
+  {
+    "pair_id": "CdSe_ZnS_605__Alexa647",
+    "donor_id": "CdSe_ZnS_605",
+    "acceptor_id": "Alexa647",
+    "literature_R0_nm": 7.0,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Highest R0 in CdSe/ZnS 605 series. Alexa647 superior photostability over Cy5."
+  },
+  {
+    "pair_id": "CdSe_ZnS_605__ATTO647N",
+    "donor_id": "CdSe_ZnS_605",
+    "acceptor_id": "ATTO647N",
+    "literature_R0_nm": 7.0,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Best-in-class photostability from ATTO647N. Excellent for long-duration assays."
+  },
+  {
+    "pair_id": "CdSeTe_ZnS_705__Cy7",
+    "donor_id": "CdSeTe_ZnS_705",
+    "acceptor_id": "Cy7",
+    "literature_R0_nm": 6.5,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "NIR pair for low-autofluorescence imaging windows. Cy7 photostability is limiting factor."
+  },
+  {
+    "pair_id": "CdSeTe_ZnS_705__Alexa750",
+    "donor_id": "CdSeTe_ZnS_705",
+    "acceptor_id": "Alexa750",
+    "literature_R0_nm": 6.7,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "NIR pair with improved photostability over Cy7 variant. Good for serum assays."
+  },
+  {
+    "pair_id": "CsPbBr3__Cy3",
+    "donor_id": "CsPbBr3",
+    "acceptor_id": "Cy3",
+    "literature_R0_nm": 6.2,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "High QY perovskite donor with Cy3. Encapsulation required for aqueous use."
+  },
+  {
+    "pair_id": "CsPbBr3__Alexa555",
+    "donor_id": "CsPbBr3",
+    "acceptor_id": "Alexa555",
+    "literature_R0_nm": 6.4,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "CsPbBr3 paired with stable Alexa555. High PLQY offsets moisture instability concerns."
+  },
+  {
+    "pair_id": "CsPbBr3__Rhodamine6G",
+    "donor_id": "CsPbBr3",
+    "acceptor_id": "Rhodamine6G",
+    "literature_R0_nm": 5.5,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Narrow-emission perovskite with classic R6G acceptor. pH buffering essential."
+  },
+  {
+    "pair_id": "CsPbI3__Cy7",
+    "donor_id": "CsPbI3",
+    "acceptor_id": "Cy7",
+    "literature_R0_nm": 5.8,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "NIR perovskite pair. Both components have stability challenges in aqueous buffer."
+  },
+  {
+    "pair_id": "CsPbI3__Alexa750",
+    "donor_id": "CsPbI3",
+    "acceptor_id": "Alexa750",
+    "literature_R0_nm": 6.1,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "NIR perovskite with stable NIR acceptor. Encapsulation strategy critical."
+  },
+  {
+    "pair_id": "Cs2AgBiBr6__TexasRed",
+    "donor_id": "Cs2AgBiBr6",
+    "acceptor_id": "TexasRed",
+    "literature_R0_nm": 4.5,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Lead-free double perovskite with Texas Red. Low QY limits R0 but regulatory advantage."
+  },
+  {
+    "pair_id": "CQD_blue__Rhodamine6G",
+    "donor_id": "CQD_blue",
+    "acceptor_id": "Rhodamine6G",
+    "literature_R0_nm": 4.2,
+    "kappa_squared": 0.667,
+    "r_min_nm": 3.5,
+    "r_max_nm": 9.5,
+    "Kd_base_nM": 5.0,
+    "notes": "Non-toxic carbon QD with R6G. Excellent buffer stability. Lower R0 limits sensitivity."
+  }
+]
