@@ -90,6 +90,17 @@ def parse_args() -> argparse.Namespace:
         "--pairs", type=str, default=None,
         help="Path to pairs.json (default: pairs.json in project dir).",
     )
+    parser.add_argument(
+        "--pipeline-mode",
+        choices=("standard", "multiscale"),
+        default="standard",
+        help="Run the original full pipeline or the multi-scale summary pipeline.",
+    )
+    parser.add_argument(
+        "--no-export",
+        action="store_true",
+        help="In multiscale mode, skip CSV/JSON summary export.",
+    )
     return parser.parse_args()
 
 
@@ -162,7 +173,35 @@ def main() -> int:
     print(f"  Samples per pair  : {cfg.dataset.n_samples_per_pair}")
     print(f"  Random seed       : {cfg.dataset.random_seed}")
     print(f"  Output directory  : {cfg.output_path}")
+    print(f"  Pipeline mode     : {args.pipeline_mode}")
     print()
+
+    if args.pipeline_mode == "multiscale":
+        print("=" * 66)
+        print("MULTISCALE MODE â€” Molecule -> Interaction -> System -> Observable -> Decision")
+        print("=" * 66)
+
+        from multiscale_model import MultiScaleModel, print_summary
+
+        model = MultiScaleModel(cfg)
+        summaries = model.run(top_n=args.top_n, include_ml=not args.no_ml)
+
+        if not summaries:
+            print("No valid pairs were available.")
+            return 1
+
+        print()
+        for summary in summaries:
+            print_summary(summary)
+
+        if not args.no_export:
+            csv_path, json_path = model.export_summaries(summaries)
+            print("\nMulti-scale exports:")
+            print(f"  CSV   : {csv_path}")
+            print(f"  JSON  : {json_path}")
+
+        print(f"\nOutputs saved to: {cfg.output_path.resolve()}")
+        return 0
 
     # ------------------------------------------------------------------
     # Step 1: Load molecules and build pair registry
