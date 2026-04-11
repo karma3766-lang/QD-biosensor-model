@@ -92,14 +92,20 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--pipeline-mode",
-        choices=("standard", "multiscale"),
+        choices=("standard", "multiscale", "spectral"),
         default="standard",
-        help="Run the original full pipeline or the multi-scale summary pipeline.",
+        help="Run the original full pipeline, the multi-scale summary pipeline, or the spectral pipeline.",
     )
     parser.add_argument(
         "--no-export",
         action="store_true",
         help="In multiscale mode, skip CSV/JSON summary export.",
+    )
+    parser.add_argument(
+        "--feature-mode",
+        choices=("peak", "integrated", "hybrid", "full"),
+        default="hybrid",
+        help="In spectral mode, choose which spectral feature set to use for ML.",
     )
     return parser.parse_args()
 
@@ -120,6 +126,8 @@ def build_config(args: argparse.Namespace):
         cfg.dataset.random_seed = args.seed
     if args.output_dir is not None:
         cfg.output_dir = args.output_dir
+    elif args.pipeline_mode == "spectral":
+        cfg.output_dir = "outputs/spectral"
     if args.molecules is not None:
         cfg.molecules_json = args.molecules
     if args.pairs is not None:
@@ -201,6 +209,50 @@ def main() -> int:
             print(f"  JSON  : {json_path}")
 
         print(f"\nOutputs saved to: {cfg.output_path.resolve()}")
+        return 0
+
+    if args.pipeline_mode == "spectral":
+        print("=" * 66)
+        print("SPECTRAL MODE - scalar physics -> spectra -> spectral ML -> ranking")
+        print("=" * 66)
+
+        from spectral_core import SpectralSimulationConfig
+        from spectral_pipeline import run_spectral_pipeline
+
+        spectral_cfg = SpectralSimulationConfig()
+        spectral_cfg.output.root_dir = str(cfg.output_path)
+        spectral_cfg.output.ensure_dirs()
+
+        result = run_spectral_pipeline(
+            cfg,
+            spectral_cfg,
+            top_n=args.top_n,
+            feature_mode=args.feature_mode,
+            include_ml=not args.no_ml,
+            include_plots=not args.no_plots,
+        )
+        if not result["pairs"]:
+            print("No valid pairs found.")
+            return 1
+
+        ranking_results = result["ranking_results"]
+        print("\nOutputs saved to:")
+        print(f"  Root            : {cfg.output_path.resolve()}")
+        print(f"  Spectra         : {cfg.output_path / 'spectra'}")
+        print(f"  Figures         : {cfg.output_path / 'figures'}")
+        print(f"  Ranking CSV     : {result['ranking_csv']}")
+        print(f"  Ranking JSON    : {result['ranking_json']}")
+
+        if ranking_results:
+            best = ranking_results[0]
+            print("\nBest spectral pair recommendation:")
+            print(f"  Pair        : {best.pair_id}")
+            print(f"  Donor       : {best.donor_name}")
+            print(f"  Acceptor    : {best.acceptor_name}")
+            print(f"  Best model  : {best.best_model_name}")
+            print(f"  AUC         : {best.best_auc:.4f}")
+            print(f"  Rank score  : {best.rank_score:.4f}")
+            print(f"  LOD estimate: {best.lod_estimate_nM:.2f} nM")
         return 0
 
     # ------------------------------------------------------------------
