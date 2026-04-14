@@ -1,6 +1,22 @@
+# Mac junk
+.DS_Store
+
+# Virtual env
 venv/
+
+# Outputs and generated data
+outputs/
+evidence_pack/
+*.zip
+*.pdf
+
+# Plots & images (optional)
+*.png
+*.jpg
+
+# Python cache
 __pycache__/
 *.pyc
-outputs/
-.DS_Store.DS_Store
+
+# AI metadata
 .claude/
