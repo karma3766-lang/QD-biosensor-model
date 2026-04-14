@@ -6,14 +6,18 @@ Generates synthetic SampleRecord datasets for each QD-FRET pair by:
   2. Computing protein-specific effective Kd from biophysical features
   3. Adding sample-level Kd and brightness variability (lognormal)
   4. Mapping binding probability to donor-acceptor distance
+     [optionally: via structure-aware geometry model — Level 3]
   5. Computing FRET efficiency from physics
   6. Applying family-specific noise (blinking, photodegradation, matrix effects,
      protein corona)
   7. Applying the observation layer (shot noise, read noise, autofluorescence,
      gain drift, signal compression) via observation.py
 
-The PairSimulator class handles one pair. The top-level simulate_all_pairs()
-function runs all pairs and returns results keyed by pair_id.
+Structure-aware extension (Levels 1–5, non-destructive):
+  - When cfg.structure.enabled = True, imports structure_features and
+    geometry_model modules and uses them in _simulate_class().
+  - When cfg.structure.enabled = False, original pipeline runs unchanged.
+  - New SampleRecord fields default to 0.0 when structure disabled.
 
 DISCLAIMER: Research simulation tool only — not validated for clinical use.
 """
@@ -29,6 +33,7 @@ from binding_model import (
     binding_probability,
     binding_strength_to_distance,
     compute_effective_kd,
+    compute_binding_with_structure,
 )
 from config import SimulationConfig
 from molecules import get_family_noise_params
@@ -92,6 +97,32 @@ class SampleRecord:
     matrix_effect_applied: bool
     protein_corona_applied: bool
 
+    # Structure-aware features (Level 1 — zero when disabled)
+    struct_radius_of_gyration_nm: float
+    """Protein radius of gyration from PDB or synthetic model (nm)."""
+    struct_contact_density: float
+    """Fraction of Cα pairs within contact cutoff (structure compactness)."""
+    struct_mean_surface_exposure: float
+    """Mean surface exposure proxy (0=buried, 1=fully exposed)."""
+    struct_binding_accessibility_score: float
+    """Composite binding site accessibility from structure features [0, 1]."""
+    struct_hydrophobic_surface_score: float
+    """Hydrophobic surface score: exposed hydrophobic fraction [0, 1]."""
+    struct_local_packing_score: float
+    """Local packing density (higher = more compact) [0, 1]."""
+    struct_kd_correction: float
+    """Structure-induced correction to Kd (+ = weaker binding, - = stronger)."""
+    struct_binding_site_score: float
+    """Composite binding site quality from structure features [0, 1]."""
+    struct_geometry_r_linker: float
+    """Sampled linker length contribution to distance (nm). 0 when disabled."""
+    struct_geometry_r_orient: float
+    """Orientation noise contribution to distance (nm). 0 when disabled."""
+    struct_geometry_r_offset: float
+    """Structural offset contribution to distance (nm). 0 when disabled."""
+    struct_geometry_uncertainty: float
+    """One-sigma uncertainty of geometry-model distance (nm). 0 when disabled."""
+
     # Observation-layer outputs (realistic detector readings)
     I_donor_obs: float
     """Observed donor intensity after detector noise, gain drift, compression (AU)."""
@@ -144,10 +175,14 @@ class PairSimulator:
         pair: PairRecord,
         cfg: SimulationConfig,
         rng: np.random.Generator,
+        base_struct_feats: dict | None = None,
     ) -> None:
         self.pair = pair
         self.cfg = cfg
         self.rng = rng
+        # Pre-loaded real-structure features shared across all samples of this
+        # pair (avoids re-parsing PDB for every sample). Empty dict = disabled.
+        self._base_struct_feats: dict = base_struct_feats or {}
 
     # ------------------------------------------------------------------
     # Public interface
@@ -228,17 +263,54 @@ class PairSimulator:
 
         concentrations = np.clip(concentrations, 0.0, None)
 
-        # --- Compute effective Kd per sample ---
-        effective_kds = np.array([
-            compute_effective_kd(
-                protein_samples[i],
-                pair.donor,
-                pair.Kd_base_nM,
-                cfg.binding,
-                cfg.binding.ionic_strength_mM,
-            )
-            for i in range(n)
-        ])
+        # --- Optionally load per-sample structure features ---
+        use_structure = cfg.structure.enabled
+        if use_structure:
+            from structure_features import get_per_sample_structure_features
+            from geometry_model import compute_geometry_distance
+
+        # --- Compute effective Kd and per-sample structure features ---
+        effective_kds = np.empty(n)
+        struct_feats_list: list[dict] = []
+        struct_binding_results: list[dict] = []
+
+        for i in range(n):
+            prot = protein_samples[i]
+
+            if use_structure:
+                # Get structure features for this sample (real PDB + noise or synthetic)
+                sf = get_per_sample_structure_features(
+                    base_feats=self._base_struct_feats,
+                    pI=prot.pI,
+                    gravy=prot.gravy,
+                    mw_kda=prot.mw_kda,
+                    charge_at_pH=prot.charge_at_pH,
+                    is_nef=prot.is_nef,
+                    rng=rng,
+                    cfg_structure=cfg.structure,
+                )
+                # Structure-aware Kd (extends scalar model)
+                sbr = compute_binding_with_structure(
+                    protein=prot,
+                    donor=pair.donor,
+                    Kd_base_nM=pair.Kd_base_nM,
+                    cfg_binding=cfg.binding,
+                    cfg_structure=cfg.structure,
+                    struct_feats=sf,
+                    ionic_strength_mM=cfg.binding.ionic_strength_mM,
+                    rng=rng,
+                )
+                effective_kds[i] = sbr["effective_kd_nM"]
+                struct_feats_list.append(sf)
+                struct_binding_results.append(sbr)
+            else:
+                # Original scalar-only path
+                effective_kds[i] = compute_effective_kd(
+                    prot, pair.donor, pair.Kd_base_nM,
+                    cfg.binding, cfg.binding.ionic_strength_mM,
+                )
+                struct_feats_list.append({})
+                struct_binding_results.append({})
 
         # --- Sample-level Kd variability (assay-to-assay variation) ---
         kd_variability = rng.lognormal(0.0, obs_cfg.sample_variability_strength, n)
@@ -250,17 +322,33 @@ class PairSimulator:
             for i in range(n)
         ])
 
-        # --- Distance: binding probability + linker noise from config ---
-        noise_r = rng.normal(0.0, obs_cfg.linker_noise_nm, n)
-        distances = np.array([
-            binding_strength_to_distance(
-                float(binding_probs[i]),
-                pair.r_min_nm,
-                pair.r_max_nm,
-                float(noise_r[i]),
-            )
-            for i in range(n)
-        ])
+        # --- Distance: geometry model (structure-aware) or linear fallback ---
+        if use_structure and cfg.structure.geometry_enabled:
+            geometry_results = [
+                compute_geometry_distance(
+                    binding_prob=float(binding_probs[i]),
+                    struct_feats=struct_feats_list[i],
+                    nanoparticle_size_nm=cfg.structure.nanoparticle_diameter_nm,
+                    cfg_structure=cfg.structure,
+                    rng=rng,
+                    r_min_hard=pair.r_min_nm,
+                    r_max_hard=pair.r_max_nm,
+                )
+                for i in range(n)
+            ]
+            distances = np.array([gr.distance_sample for gr in geometry_results])
+        else:
+            geometry_results = [None] * n
+            noise_r = rng.normal(0.0, obs_cfg.linker_noise_nm, n)
+            distances = np.array([
+                binding_strength_to_distance(
+                    float(binding_probs[i]),
+                    pair.r_min_nm,
+                    pair.r_max_nm,
+                    float(noise_r[i]),
+                )
+                for i in range(n)
+            ])
 
         # --- FRET efficiency ---
         R0 = pair.R0_effective_nm
@@ -341,6 +429,32 @@ class PairSimulator:
                 photodeg_factor=float(photodeg_factors[i]),
                 matrix_effect_applied=bool(matrix_applied[i]),
                 protein_corona_applied=bool(corona_applied[i]),
+                # Structure-aware features (default 0.0 when disabled)
+                struct_radius_of_gyration_nm=float(
+                    struct_feats_list[i].get("struct_radius_of_gyration_nm", 0.0)),
+                struct_contact_density=float(
+                    struct_feats_list[i].get("struct_contact_density", 0.0)),
+                struct_mean_surface_exposure=float(
+                    struct_feats_list[i].get("struct_mean_surface_exposure", 0.0)),
+                struct_binding_accessibility_score=float(
+                    struct_feats_list[i].get("struct_binding_accessibility_score", 0.0)),
+                struct_hydrophobic_surface_score=float(
+                    struct_feats_list[i].get("struct_hydrophobic_surface_score", 0.0)),
+                struct_local_packing_score=float(
+                    struct_feats_list[i].get("struct_local_packing_score", 0.0)),
+                struct_kd_correction=float(
+                    struct_binding_results[i].get("struct_kd_correction", 0.0)),
+                struct_binding_site_score=float(
+                    struct_binding_results[i].get("binding_site_score", 0.0)),
+                struct_geometry_r_linker=float(
+                    geometry_results[i].r_linker if geometry_results[i] else 0.0),
+                struct_geometry_r_orient=float(
+                    geometry_results[i].r_orientation if geometry_results[i] else 0.0),
+                struct_geometry_r_offset=float(
+                    geometry_results[i].r_structural_offset if geometry_results[i] else 0.0),
+                struct_geometry_uncertainty=float(
+                    geometry_results[i].distance_uncertainty if geometry_results[i] else 0.0),
+                # Observation-layer
                 I_donor_obs=float(obs_result.I_donor_obs[i]),
                 I_acceptor_obs=float(obs_result.I_acceptor_obs[i]),
                 ratio_obs=float(obs_result.ratio_obs[i]),
@@ -482,15 +596,25 @@ def simulate_all_pairs(
     base_seed = cfg.dataset.random_seed
     results: dict[str, list[SampleRecord]] = {}
 
+    # --- Pre-load structure features once (shared across all pairs) ---
+    base_struct_feats: dict = {}
+    if cfg.structure.enabled:
+        from structure_features import get_cached_structure_features
+        base_struct_feats = get_cached_structure_features(cfg.structure)
+        if not base_struct_feats:
+            print("  [Structure] PDB unavailable — will use synthetic features per sample.")
+
     for i, pair in enumerate(pairs):
         # Each pair gets a deterministic but distinct RNG stream
         pair_seed = base_seed + i * 997  # large prime for good seed separation
         rng = np.random.default_rng(pair_seed)
 
+        struct_label = " +structure" if cfg.structure.enabled else ""
         print(f"  [{i+1}/{len(pairs)}] Simulating pair: {pair.pair_id} "
-              f"(R0={pair.R0_effective_nm:.2f} nm, compat={pair.compatibility_score:.3f})")
+              f"(R0={pair.R0_effective_nm:.2f} nm, compat={pair.compatibility_score:.3f})"
+              f"{struct_label}")
 
-        sim = PairSimulator(pair, cfg, rng)
+        sim = PairSimulator(pair, cfg, rng, base_struct_feats=base_struct_feats)
         records = sim.generate(cfg.dataset.n_samples_per_pair)
         results[pair.pair_id] = records
 

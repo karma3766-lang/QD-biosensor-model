@@ -10,7 +10,11 @@
       "Bash(python3 main.py --no-plots)",
       "Bash(python3 main.py --top-n 6 --n-samples 1500 --no-plots)",
       "Bash(python3 main.py --top-n 6 --n-samples 1500)",
-      "Bash(ls -la *.py *.json)"
+      "Bash(ls -la *.py *.json)",
+      "Bash(python3 -c \"import Bio; print\\('Biopython:', Bio.__version__\\)\")",
+      "Bash(python3 -c \"import MDAnalysis; print\\('MDAnalysis:', MDAnalysis.__version__\\)\")",
+      "Bash(python3 -m pip install biopython MDAnalysis --break-system-packages -q)",
+      "Bash(python3 -c \"import Bio; import MDAnalysis; print\\('Biopython', Bio.__version__, '| MDAnalysis', MDAnalysis.__version__\\)\")"
     ]
   }
 }

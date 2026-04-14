@@ -620,6 +620,187 @@ def plot_feature_importance_best_pair(
 
 
 # ---------------------------------------------------------------------------
+# Structure-aware plots (Level 7)
+# ---------------------------------------------------------------------------
+
+def plot_structure_feature_distributions(
+    all_datasets: dict[str, dict],
+    cfg: SimulationConfig,
+) -> Path:
+    """Distribution of key structure features by class, merged across pairs.
+
+    Shows how surface exposure, binding accessibility, contact density,
+    and hydrophobic surface score differ between negative / positive samples.
+    """
+    parts = [ds["full"] for ds in all_datasets.values()]
+    if not parts:
+        return _fig_path("structure_feature_distributions", cfg, "comparison")
+
+    merged = pd.concat(parts, ignore_index=True)
+
+    struct_cols = [
+        ("struct_mean_surface_exposure",        "Surface Exposure Proxy"),
+        ("struct_binding_accessibility_score",  "Binding Accessibility"),
+        ("struct_contact_density",              "Contact Density"),
+        ("struct_hydrophobic_surface_score",    "Hydrophobic Surface Score"),
+        ("struct_local_packing_score",          "Local Packing Score"),
+        ("struct_radius_of_gyration_nm",        "Radius of Gyration (nm)"),
+    ]
+    # Filter to columns that exist and contain non-zero values
+    struct_cols = [
+        (col, lbl) for col, lbl in struct_cols
+        if col in merged.columns and merged[col].abs().max() > 1e-6
+    ]
+
+    if not struct_cols:
+        return _fig_path("structure_feature_distributions", cfg, "comparison")
+
+    n = len(struct_cols)
+    ncols = 3
+    nrows = int(np.ceil(n / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5 * ncols, 4 * nrows))
+    axes_flat = np.array(axes).flatten()
+
+    colors_map = {"Negative": "#4393C3", "Positive/Borderline": "#D6604D"}
+    merged["cls_label"] = merged["binary_label"].map(
+        {0: "Negative", 1: "Positive/Borderline"}
+    )
+
+    for i, (col, xlabel) in enumerate(struct_cols):
+        ax = axes_flat[i]
+        for label, grp in merged.groupby("cls_label"):
+            vals = grp[col].dropna()
+            ax.hist(vals, bins=50, alpha=0.65,
+                    color=colors_map.get(str(label), "grey"),
+                    label=str(label), density=True)
+        ax.set_xlabel(xlabel, fontsize=9)
+        ax.set_ylabel("Density", fontsize=9)
+        ax.legend(fontsize=8)
+        ax.grid(True, ls=":", alpha=0.4)
+
+    for j in range(n, len(axes_flat)):
+        axes_flat[j].set_visible(False)
+
+    fig.suptitle("Structure Feature Distributions by Class", fontweight="bold")
+    fig.tight_layout()
+
+    out = _fig_path("structure_feature_distributions", cfg, "comparison")
+    fig.savefig(out)
+    _safe_close(fig)
+    return out
+
+
+def plot_accessibility_vs_binding(
+    all_datasets: dict[str, dict],
+    cfg: SimulationConfig,
+) -> Path:
+    """Scatter: binding_accessibility_score vs observed ratio_obs, coloured by class.
+
+    Demonstrates how structure-derived accessibility correlates with the
+    measured ratiometric signal.
+    """
+    parts = [ds["full"] for ds in all_datasets.values()]
+    if not parts:
+        return _fig_path("accessibility_vs_binding", cfg, "comparison")
+
+    merged = pd.concat(parts, ignore_index=True)
+
+    x_col = "struct_binding_accessibility_score"
+    y_col = "ratio_obs" if "ratio_obs" in merged.columns else "fluorescence_ratio"
+
+    if x_col not in merged.columns or merged[x_col].abs().max() < 1e-6:
+        return _fig_path("accessibility_vs_binding", cfg, "comparison")
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    for cls in ["negative", "borderline", "positive"]:
+        sub = merged[merged["sample_class"] == cls]
+        ax.scatter(
+            sub[x_col], sub[y_col],
+            s=4, alpha=0.25, color=PALETTE[cls],
+            label=cls.capitalize(), rasterized=True,
+        )
+
+    ax.set_xlabel("Binding Accessibility Score (structure)")
+    ax.set_ylabel("Observed $I_A/I_D$ Ratio")
+    ax.set_title("Structure Accessibility vs Ratiometric Signal")
+    ax.legend(fontsize=9, markerscale=3)
+    ax.grid(True, ls=":", alpha=0.4)
+    fig.tight_layout()
+
+    out = _fig_path("accessibility_vs_binding", cfg, "comparison")
+    fig.savefig(out)
+    _safe_close(fig)
+    return out
+
+
+def plot_geometry_distance_comparison(
+    all_datasets: dict[str, dict],
+    cfg: SimulationConfig,
+) -> Path:
+    """Compare donor-acceptor distance distributions with and without structure.
+
+    Shows three histograms stacked vertically:
+      1. distance from physics (donor_acceptor_distance)
+      2. geometry model uncertainty (struct_geometry_uncertainty)
+      3. geometry linker vs orientation breakdown
+    """
+    parts = [ds["full"] for ds in all_datasets.values()]
+    if not parts:
+        return _fig_path("geometry_distance_comparison", cfg, "comparison")
+
+    merged = pd.concat(parts, ignore_index=True)
+
+    has_geom = (
+        "struct_geometry_r_linker" in merged.columns
+        and merged["struct_geometry_r_linker"].abs().max() > 1e-6
+    )
+    has_dist = "donor_acceptor_distance" in merged.columns
+
+    if not has_dist:
+        return _fig_path("geometry_distance_comparison", cfg, "comparison")
+
+    nrows = 2 if has_geom else 1
+    fig, axes = plt.subplots(1, nrows, figsize=(7 * nrows, 4.5))
+    if nrows == 1:
+        axes = [axes]
+
+    # Panel 1: distance distributions by class
+    ax = axes[0]
+    for cls in ["negative", "borderline", "positive"]:
+        sub = merged[merged["sample_class"] == cls]["donor_acceptor_distance"].dropna()
+        ax.hist(sub, bins=60, alpha=0.6, color=PALETTE[cls],
+                label=cls.capitalize(), density=True)
+    ax.set_xlabel("Donor-Acceptor Distance (nm)")
+    ax.set_ylabel("Density")
+    ax.set_title("Distance Distribution by Class")
+    ax.legend(fontsize=8)
+    ax.grid(True, ls=":", alpha=0.4)
+
+    # Panel 2: geometry component breakdown (if available)
+    if has_geom:
+        ax2 = axes[1]
+        r_link = merged["struct_geometry_r_linker"].dropna()
+        r_orie = merged["struct_geometry_r_orient"].dropna()
+        r_offs = merged["struct_geometry_r_offset"].dropna()
+        ax2.hist(r_link, bins=50, alpha=0.6, color="#2166AC", label="Linker (nm)", density=True)
+        ax2.hist(r_orie, bins=50, alpha=0.6, color="#D6604D", label="Orientation (nm)", density=True)
+        ax2.hist(r_offs, bins=50, alpha=0.4, color="#5AAE61", label="Structural offset (nm)", density=True)
+        ax2.set_xlabel("Distance Component (nm)")
+        ax2.set_ylabel("Density")
+        ax2.set_title("Geometry Model Component Breakdown")
+        ax2.legend(fontsize=8)
+        ax2.grid(True, ls=":", alpha=0.4)
+
+    fig.suptitle("Geometry-Aware Distance Model", fontweight="bold")
+    fig.tight_layout()
+
+    out = _fig_path("geometry_distance_comparison", cfg, "comparison")
+    fig.savefig(out)
+    _safe_close(fig)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 13. Ideal vs observed signal distributions per pair
 # ---------------------------------------------------------------------------
 
@@ -860,6 +1041,22 @@ def generate_all_plots(
         saved.append(plot_observation_noise_impact(all_datasets, ranking_results, cfg))
     except Exception as e:
         print(f"  [Plots] Warning: observation_noise_impact: {e}")
+
+    # Structure-aware plots (Level 7) — only generate when columns present
+    try:
+        saved.append(plot_structure_feature_distributions(all_datasets, cfg))
+    except Exception as e:
+        print(f"  [Plots] Warning: structure_feature_distributions: {e}")
+
+    try:
+        saved.append(plot_accessibility_vs_binding(all_datasets, cfg))
+    except Exception as e:
+        print(f"  [Plots] Warning: accessibility_vs_binding: {e}")
+
+    try:
+        saved.append(plot_geometry_distance_comparison(all_datasets, cfg))
+    except Exception as e:
+        print(f"  [Plots] Warning: geometry_distance_comparison: {e}")
 
     saved = [p for p in saved if p is not None]
     print(f"[Plots] {len(saved)} figures saved to {cfg.output_path / 'figures'}")

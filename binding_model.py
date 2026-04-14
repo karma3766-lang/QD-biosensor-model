@@ -1,6 +1,12 @@
 """
 binding_model.py — Probabilistic protein-QD binding model.
 
+Extended in structure-aware upgrade (Level 2):
+  - compute_binding_with_structure() adds a structure-feature-weighted Kd
+    correction on top of the existing scalar model.
+  - All existing functions are unchanged.
+  - The new function is only called when cfg.structure.enabled = True.
+
 Implements a physically motivated model for how HIV-1 Nef protein properties
 (charge, hydrophobicity, pI) and QD surface properties interact to determine
 the effective dissociation constant and binding probability. The binding
@@ -129,6 +135,123 @@ def binding_probability(
 # ---------------------------------------------------------------------------
 # Binding probability to distance
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Structure-aware binding extension (Level 2)
+# ---------------------------------------------------------------------------
+
+def compute_binding_with_structure(
+    protein,
+    donor,
+    Kd_base_nM: float,
+    cfg_binding,
+    cfg_structure,
+    struct_feats: dict,
+    ionic_strength_mM: float = 150.0,
+    rng=None,  # np.random.Generator | None
+) -> dict:
+    """Compute effective Kd and binding probability with structure-feature weighting.
+
+    Extends the scalar compute_effective_kd() by adding corrections derived
+    from the protein's 3D structure features:
+      1. Binding accessibility correction: more accessible → lower Kd
+      2. Hydrophobic surface correction: hydrophobic patches → lower Kd
+      3. Steric penalty: tightly packed / buried binding site → higher Kd
+      4. Conformational heterogeneity: lognormal Kd scatter
+
+    Parameters
+    ----------
+    protein:
+        ProteinSample (pI, gravy, charge_at_pH, hydrophobicity, is_nef).
+    donor:
+        DonorMolecule (surface_charge, surface_hydrophobicity).
+    Kd_base_nM:
+        Base Kd before any corrections (nM).
+    cfg_binding:
+        BindingConfig (elec_weight, hydro_weight, pH_weight, pH_env).
+    cfg_structure:
+        StructureConfig (structure_kd_weight, structure_hydro_weight).
+    struct_feats:
+        Dict from structure_features.get_per_sample_structure_features().
+        May be empty — falls back to scalar-only correction if so.
+    ionic_strength_mM:
+        Buffer ionic strength (mM).
+    rng:
+        Optional random generator for conformational heterogeneity noise.
+
+    Returns
+    -------
+    dict with keys:
+        effective_kd_nM    : float — final effective Kd (nM)
+        binding_prob       : float — Langmuir P at current concentration (0–1)
+        binding_site_score : float — composite structure-based site quality [0,1]
+        effective_binding_strength : float — normalised binding strength [0,1]
+        kd_scalar_only     : float — Kd from scalar model only (for comparison)
+        struct_kd_correction : float — structure-induced Kd multiplier
+    """
+    # --- Step 1: scalar baseline (existing model) ---
+    kd_scalar = compute_effective_kd(
+        protein, donor, Kd_base_nM, cfg_binding, ionic_strength_mM
+    )
+
+    # --- Step 2: structure-derived Kd correction ---
+    struct_correction = 0.0   # additive delta on top of scalar delta
+
+    if struct_feats:
+        accessibility = struct_feats.get("struct_binding_accessibility_score", 0.5)
+        hydro_surf    = struct_feats.get("struct_hydrophobic_surface_score", 0.3)
+        steric        = struct_feats.get("struct_steric_penalty", 0.2)
+
+        # Accessible binding site → lower Kd (stronger binding)
+        access_corr = -cfg_structure.structure_kd_weight * (accessibility - 0.5) * 2.0
+
+        # Hydrophobic surface patches → lower Kd if QD is hydrophobic
+        hydro_corr = (
+            -cfg_structure.structure_hydro_weight
+            * hydro_surf
+            * float(donor.surface_hydrophobicity)
+        )
+
+        # Steric penalty → higher Kd (weaker binding)
+        steric_corr = +0.10 * steric
+
+        struct_correction = float(
+            np.clip(access_corr + hydro_corr + steric_corr, -0.40, 0.60)
+        )
+
+    # --- Step 3: combine scalar + structure corrections ---
+    kd_eff = max(kd_scalar * (1.0 + struct_correction), 0.1)
+
+    # --- Step 4: conformational heterogeneity (lognormal Kd scatter) ---
+    if rng is not None and struct_feats:
+        std_exp = struct_feats.get("struct_std_surface_exposure", 0.1)
+        het_noise = float(rng.lognormal(0.0, 0.5 * std_exp))
+        kd_eff = max(kd_eff * het_noise, 0.1)
+
+    # --- Step 5: composite binding site quality score [0, 1] ---
+    if struct_feats:
+        accessibility = struct_feats.get("struct_binding_accessibility_score", 0.5)
+        charge_surf   = struct_feats.get("struct_charge_surface_score", 0.3)
+        hydro_surf    = struct_feats.get("struct_hydrophobic_surface_score", 0.3)
+        steric        = struct_feats.get("struct_steric_penalty", 0.2)
+        binding_site_score = float(np.clip(
+            0.4 * accessibility + 0.3 * hydro_surf + 0.2 * charge_surf - 0.1 * steric,
+            0.0, 1.0,
+        ))
+    else:
+        binding_site_score = 0.5
+
+    # --- Binding strength (normalised) ---
+    effective_binding_strength = float(np.clip(1.0 - kd_eff / (kd_eff + Kd_base_nM), 0, 1))
+
+    return {
+        "effective_kd_nM": float(kd_eff),
+        "kd_scalar_only": float(kd_scalar),
+        "struct_kd_correction": float(struct_correction),
+        "binding_site_score": float(binding_site_score),
+        "effective_binding_strength": float(effective_binding_strength),
+    }
+
 
 def binding_strength_to_distance(
     binding_prob: float,

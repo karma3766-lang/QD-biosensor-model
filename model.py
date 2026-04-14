@@ -33,7 +33,12 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from config import SimulationConfig
-from dataset import FEATURE_COLUMNS, LABEL_COLUMN, get_features_labels
+from dataset import (
+    FEATURE_COLUMNS,
+    LABEL_COLUMN,
+    get_features_labels,
+    get_active_feature_columns,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -177,13 +182,14 @@ def train_pair(
     feature_importances.
     """
     if features is None:
-        features = FEATURE_COLUMNS
+        # Use active feature list (includes structure features when enabled)
+        features = get_active_feature_columns(cfg)
 
     seed = cfg.dataset.random_seed
 
     train_val = pd.concat([datasets["train"], datasets["val"]], ignore_index=True)
-    X_train, y_train = get_features_labels(train_val, features)
-    X_test, y_test = get_features_labels(datasets["test"], features)
+    X_train, y_train = get_features_labels(train_val, features, cfg=cfg)
+    X_test, y_test = get_features_labels(datasets["test"], features, cfg=cfg)
 
     # Determine actual feature names from available columns
     available_features = [c for c in features if c in train_val.columns]

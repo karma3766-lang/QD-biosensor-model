@@ -257,6 +257,47 @@ class ObservationConfig:
 
 
 @dataclass
+class StructureConfig:
+    """Configuration for structure-aware protein modelling (Levels 1–5).
+
+    Set ``enabled = False`` to run the original scalar-only pipeline unchanged.
+    """
+
+    enabled: bool = True
+    """Master toggle: STRUCTURE_FEATURES_ENABLED.
+    If False, structure_features.py and geometry_model.py are never imported."""
+
+    geometry_enabled: bool = True
+    """GEOMETRY_MODEL_ENABLED — use structure-aware distance model in sim."""
+
+    structure_noise_level: float = 0.10
+    """STRUCTURE_NOISE_LEVEL — fractional Gaussian noise on structure features."""
+
+    linker_length_mean_nm: float = 2.0
+    """LINKER_LENGTH_MEAN — mean QD-surface-to-protein linker length (nm)."""
+
+    linker_length_std_nm: float = 0.5
+    """LINKER_LENGTH_STD — std of QD linker length distribution (nm)."""
+
+    contact_cutoff_angstrom: float = 8.0
+    """CONTACT_CUTOFF — Cα–Cα distance threshold for residue contacts (Å)."""
+
+    protein_structure_path: str = "data/structures/nef.pdb"
+    """PROTEIN_STRUCTURE_PATH — PDB file for Nef.
+    If missing, auto-downloads from RCSB; if download fails, uses synthetic features."""
+
+    nanoparticle_diameter_nm: float = 8.0
+    """Assumed QD core+shell diameter for geometric distance modelling (nm)."""
+
+    structure_kd_weight: float = 0.20
+    """Weight of structure-derived accessibility in Kd correction.
+    Scales how much binding_accessibility_score modulates Kd_eff."""
+
+    structure_hydro_weight: float = 0.15
+    """Weight of hydrophobic_surface_score in Kd correction."""
+
+
+@dataclass
 class RankingConfig:
     """Weights for the multi-objective pair ranking score."""
 
@@ -310,6 +351,9 @@ class SimulationConfig:
     observation: ObservationConfig = field(default_factory=ObservationConfig)
     dataset: DatasetConfig = field(default_factory=DatasetConfig)
     ranking: RankingConfig = field(default_factory=RankingConfig)
+    structure: StructureConfig = field(default_factory=StructureConfig)
+    """Structure-aware modelling configuration (Levels 1–5).
+    Set structure.enabled = False for original scalar-only pipeline."""
 
     output_dir: str = "outputs"
     """Root directory for all simulation outputs."""

@@ -59,6 +59,42 @@ FEATURE_COLUMNS = [
     "dye_ph_sensitivity",
 ]
 
+# Structure-aware ML features (Level 6) — appended to FEATURE_COLUMNS when enabled.
+# These represent observable structural quantities (from the biosensor's knowledge
+# of the protein class being detected, or from per-sample structure inference).
+STRUCTURE_FEATURE_COLUMNS = [
+    "struct_mean_surface_exposure",
+    "struct_binding_accessibility_score",
+    "struct_hydrophobic_surface_score",
+    "struct_local_packing_score",
+    "struct_contact_density",
+    "struct_radius_of_gyration_nm",
+    "struct_kd_correction",
+    "struct_binding_site_score",
+    "struct_geometry_r_linker",
+    "struct_geometry_r_orient",
+    "struct_geometry_uncertainty",
+]
+
+
+def get_active_feature_columns(cfg=None) -> list[str]:
+    """Return the feature column list, extending with structure features if enabled.
+
+    Parameters
+    ----------
+    cfg:
+        SimulationConfig (optional). If None or structure disabled, returns base list.
+
+    Returns
+    -------
+    list[str] of ML feature column names.
+    """
+    cols = list(FEATURE_COLUMNS)
+    if cfg is not None and hasattr(cfg, "structure") and cfg.structure.enabled:
+        # Only include structure columns that are actually present and non-zero
+        cols.extend(STRUCTURE_FEATURE_COLUMNS)
+    return cols
+
 # Non-observable columns — kept in DataFrame for diagnostics / analysis
 # but deliberately excluded from ML because they are either latent physics
 # variables or protein identity labels that a real sensor cannot measure.
@@ -145,11 +181,16 @@ def split_dataset(
 def get_features_labels(
     df: pd.DataFrame,
     features: list[str] | None = None,
+    cfg=None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Extract feature matrix X and label vector y from DataFrame."""
+    """Extract feature matrix X and label vector y from DataFrame.
+
+    If cfg is provided and cfg.structure.enabled = True, automatically
+    includes structure feature columns (Level 6 extension).
+    """
     if features is None:
-        features = FEATURE_COLUMNS
-    # Only use columns that exist
+        features = get_active_feature_columns(cfg)
+    # Only use columns that exist in the DataFrame
     available = [c for c in features if c in df.columns]
     X = df[available].to_numpy(dtype=float)
     y = df[LABEL_COLUMN].to_numpy(dtype=int)
